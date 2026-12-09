@@ -13,19 +13,6 @@ td {
 </style>
 <script>
 var gameBoard;
-function tdKB(){
-	if (event.key==='Tab'){
-		return;
-	}
-	const e = event.target;
-	if (event.key.length==1){
-		e.textContent = event.key;
-		console.log(e.dataset.row,e.dataset.col);
-	} else if (event.key==='Space' || event.key==='Backspace' || event.key==='Delete'){
-		e.textContent = ' ';
-	}
-	event.preventDefault();
-}
 
 class NoNo {
 	constructor(rows,columns){
@@ -35,35 +22,20 @@ class NoNo {
 		for (let r=0;r<rows;r++){
 			this.data[r] = new Array(columns);
 		}
-		this.redrawHint = null;
+		this.redraw = null;
 	}
-	update(){
-		if (event.key==='Tab'){
-			return;
+	updateCell(r,c,newval){
+		this.data[r][c] = newval;
+		if (this.redraw){
+			this.redraw(r,c,this);
 		}
-		const e = event.target;
-		let c = parseInt(e.dataset.col);
-		let r = parseInt(e.dataset.row);
-		if (event.key.length==1){
-			e.textContent = this.data[r][c] = event.key;
-			if (this.redrawHint){
-				this.redrawHint(r,c,this);
-			}
-		} else if (event.key==='Space' || event.key==='Backspace' || event.key==='Delete'){
-			e.textContent = this.data[r][c] = ' ';
-			if (this.redrawHint){
-				this.redrawHint(r,c,this);
-			}
-		}
-		event.preventDefault();
 	}
 }
 
 function createNoTable(ontable, rows, columns){
-	let tb = ontable.appendChild(document.createElement('tbody'));
+	const tb = ontable.appendChild(document.createElement('tbody'));
 	let row = tb.insertRow(-1);
 	let cell;
-
 	// this is the null cell
 	cell = row.insertCell(-1);
 	cell.textContent = '/';
@@ -77,7 +49,20 @@ function createNoTable(ontable, rows, columns){
 		hintCHD.push(cell);
 	}
 	gameBoard = new NoNo(rows,columns);
-	const updateX = (gameBoard.update).bind(gameBoard);
+	const tdKD = function(){
+		if (event.key==='Tab'){
+			return;
+		}
+		const e = event.target;
+		const c = parseInt(e.dataset.col);
+		const r = parseInt(e.dataset.row);
+		if (event.key.length==1 && e.textContent != event.key){
+			gameBoard.updateCell(r,c,e.textContent = event.key);
+		} else if ((event.key==='Space' || event.key==='Backspace' || event.key==='Delete') && (e.textContent!='' || e.textContent!=' ')){
+			gameBoard.updateCell(r,c,e.textContent = ' ');
+		}
+		event.preventDefault();
+	};
 	// creating hint row headers and cells
 	for (let r=0;r<rows;r++){
 		row = tb.insertRow(-1);
@@ -91,12 +76,11 @@ function createNoTable(ontable, rows, columns){
 			cell.dataset.row = r;
 			cell.classList.add('colorCell');
 			cell.contentEditable=true;
-			//cell.onkeydown = tdKB;
-			cell.onkeydown = updateX;
+			cell.onkeydown = tdKD;
 			cell.textContent = ' ';
 		}
 	}
-	gameBoard.redrawHint = function(row,col,backData){
+	const tdRedraw = function(row,col,backData){
 		let curCell = backData.data[0][col];
 		// calculate col hint first
 		let matchCnt = 0;
@@ -111,7 +95,7 @@ function createNoTable(ontable, rows, columns){
 			}
 		}
 		segs.push({count:matchCnt, text:curCell===' ' ? null : curCell});
-		hintCHD[col].textContent = segs.filter(s=>s.text).map(s=>`${s.count} - ${s.text}`).join('\n');
+		hintCHD[col].textContent = segs.filter(s=>s.text).map(s=>`${s.count}(${s.text})`).join('\n');
 		// calculate row hint next
 		curCell = backData.data[row][0];
 		matchCnt = 0;
@@ -126,28 +110,12 @@ function createNoTable(ontable, rows, columns){
 			}
 		}
 		segs.push({count:matchCnt, text:curCell===' ' ? null : curCell});
-		hintRHD[row].textContent = segs.filter(s=>s.text).map(s=>`${s.count} - ${s.text}`).join('|');
+		hintRHD[row].textContent = segs.filter(s=>s.text).map(s=>`${s.count}(${s.text})`).join(' ');
 	};
+	gameBoard.redraw = tdRedraw;
 }
 </script>
 <table id='mytable'>
-<!--
-<tbody>
-<tr>
-<td data-row=1 data-col=1 contentEditable=true onkeydown='tdKB()'> </td>
-<td data-row=1 data-col=2 contentEditable=true onkeydown='tdKB()'> </td>
-<td data-row=1 data-col=3 contentEditable=true onkeydown='tdKB()'> </td>
-<td data-row=1 data-col=4 contentEditable=true onkeydown='tdKB()'> </td>
-</tr>
-<tr>
-<td data-row=2 data-col=1 contentEditable=true onkeydown='tdKB()'> </td>
-<td data-row=2 data-col=2 contentEditable=true onkeydown='tdKB()'> </td>
-<td data-row=2 data-col=3 contentEditable=true onkeydown='tdKB()'> </td>
-<td data-row=2 data-col=4 contentEditable=true onkeydown='tdKB()'> </td>
-</tr>
-</tbody>
--->
-
 </table>
 <script>
 createNoTable(mytable,10,7);
