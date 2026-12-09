@@ -1,5 +1,5 @@
 <style>
-	table {
+table {
 	border-collapse: collapse;
 }
 td {
@@ -12,13 +12,12 @@ td {
 }
 </style>
 <script>
-var gameBoard;
+//var gameBoard;
 
 class NoNo {
 	constructor(rows,columns){
-		this.rows = rows;
 		this.columns = columns;
-		this.data = new Array(rows);
+		this.data = new Array(this.rows = rows);
 		for (let r=0;r<rows;r++){
 			this.data[r] = new Array(columns);
 		}
@@ -30,32 +29,56 @@ class NoNo {
 			this.redraw(r,c,this);
 		}
 	}
+	hintsCol(col){
+		let curCell = this.data[0][col], count = 0, segs = [];
+		for (let r=0;r<this.rows;r++){
+			if (curCell === this.data[r][col]){
+				count++;
+			} else {
+				segs.push({count:count, text:curCell===' ' ? null : curCell});
+				curCell = this.data[r][col];
+				count = 1;
+			}
+		}
+		segs.push({count:count, text:curCell===' ' ? null : curCell});
+		return segs;
+	}
+	hintsRow(row){
+		let curCell = this.data[row][0], count = 0, segs = [];
+		for (let c=0;c<this.columns;c++){
+			if (curCell === this.data[row][c]){
+				count++;
+			} else {
+				segs.push({count:count, text:curCell===' ' ? null : curCell});
+				curCell = this.data[row][c];
+				count = 1;
+			}
+		}
+		segs.push({count:count, text:curCell===' ' ? null : curCell});
+		return segs;
+	}
 }
 
 function createNoTable(ontable, rows, columns){
 	const tb = ontable.appendChild(document.createElement('tbody'));
-	let row = tb.insertRow(-1);
-	let cell;
+	let row = tb.insertRow(-1), cell;
 	// this is the null cell
 	cell = row.insertCell(-1);
 	cell.textContent = '/';
 	// creating hint column headers
-	const hintCHD = [];
-	const hintRHD = [];
+	const hintCHD = [], hintRHD = [];
 	for (let c=0;c<columns;c++){
 		cell = row.insertCell(-1);
 		cell.dataset.col = c;
 		cell.classList.add('hintCHD');
 		hintCHD.push(cell);
 	}
-	gameBoard = new NoNo(rows,columns);
+	const gameBoard = new NoNo(rows,columns);
 	const tdKD = function(){
 		if (event.key==='Tab'){
 			return;
 		}
-		const e = event.target;
-		const c = parseInt(e.dataset.col);
-		const r = parseInt(e.dataset.row);
+		const e = event.target, c = parseInt(e.dataset.col), r = parseInt(e.dataset.row);
 		if (event.key.length==1 && e.textContent != event.key){
 			gameBoard.updateCell(r,c,e.textContent = event.key);
 		} else if ((event.key==='Space' || event.key==='Backspace' || event.key==='Delete') && (e.textContent!='' || e.textContent!=' ')){
@@ -63,6 +86,11 @@ function createNoTable(ontable, rows, columns){
 		}
 		event.preventDefault();
 	};
+	const tdRedraw = function(row,col,backData){
+		hintCHD[col].textContent = backData.hintsCol(col).filter(s=>s.text).map(s=>`${s.count}(${s.text})`).join('\n');
+		hintRHD[row].textContent = backData.hintsRow(row).filter(s=>s.text).map(s=>`${s.count}(${s.text})`).join(' ');
+	};
+	gameBoard.redraw = tdRedraw;
 	// creating hint row headers and cells
 	for (let r=0;r<rows;r++){
 		row = tb.insertRow(-1);
@@ -80,39 +108,6 @@ function createNoTable(ontable, rows, columns){
 			cell.textContent = ' ';
 		}
 	}
-	const tdRedraw = function(row,col,backData){
-		let curCell = backData.data[0][col];
-		// calculate col hint first
-		let matchCnt = 0;
-		let segs = [];
-		for (let r=0;r<backData.rows;r++){
-			if (curCell === backData.data[r][col]){
-				matchCnt++;
-			} else {
-				segs.push({count:matchCnt, text:curCell===' ' ? null : curCell});
-				curCell = backData.data[r][col];
-				matchCnt = 1;
-			}
-		}
-		segs.push({count:matchCnt, text:curCell===' ' ? null : curCell});
-		hintCHD[col].textContent = segs.filter(s=>s.text).map(s=>`${s.count}(${s.text})`).join('\n');
-		// calculate row hint next
-		curCell = backData.data[row][0];
-		matchCnt = 0;
-		segs = [];
-		for (let c=0;c<backData.columns;c++){
-			if (curCell === backData.data[row][c]){
-				matchCnt++;
-			} else {
-				segs.push({count:matchCnt, text:curCell===' ' ? null : curCell});
-				curCell = backData.data[row][c];
-				matchCnt = 1;
-			}
-		}
-		segs.push({count:matchCnt, text:curCell===' ' ? null : curCell});
-		hintRHD[row].textContent = segs.filter(s=>s.text).map(s=>`${s.count}(${s.text})`).join(' ');
-	};
-	gameBoard.redraw = tdRedraw;
 }
 </script>
 <table id='mytable'>
